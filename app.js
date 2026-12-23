@@ -45,7 +45,9 @@ function nextStep() {
 
 // ---------- разметка ----------
 let tick = null, leave = null;
-function show(html, title) { main.innerHTML = html; document.title = (title ? title + ' · ' : '') + 'К финалу'; }
+// закрыть загрузку видео: иначе видео с прошлых страниц держат соединение и новое зависает
+function drop(v) { v.pause(); v.removeAttribute('src'); v.load(); }
+function show(html, title) { main.querySelectorAll('video').forEach(drop); main.innerHTML = html; document.title = (title ? title + ' · ' : '') + 'К финалу'; }
 function paintNav(at) {
   const w = due().length;
   nav.innerHTML = [['', 'Дни'], ['mistakes', 'Ошибки' + (w ? `<b>${w}</b>` : '')], ['mock', 'Экзамен'], ['search', 'Поиск']]
@@ -89,7 +91,7 @@ function player(el, v, at, auto) {
   el.addEventListener('loadedmetadata', () => { const p = at != null ? at : (S.pos[v.id] || 0); if (p > 0 && p < el.duration - 3) el.currentTime = p; if (auto) el.play().catch(() => {}); }, { once: true });
   el.addEventListener('error', () => { if (el.isConnected && !el.nextElementSibling?.classList.contains('verr')) el.insertAdjacentHTML('afterend', '<p class="verr" style="color:var(--red);margin-top:8px">Видео не загрузилось. Проверь интернет и обнови страницу.</p>'); });
   el.addEventListener('timeupdate', () => {
-    if (Math.abs(el.currentTime - last) < 3) return; last = el.currentTime; S.pos[v.id] = Math.floor(last);
+    if (!el.hasAttribute('src') || Math.abs(el.currentTime - last) < 3) return; last = el.currentTime; S.pos[v.id] = Math.floor(last);
     if (el.duration && last > el.duration * 0.9 && !S.seen[v.id]) { S.seen[v.id] = Date.now(); el.dispatchEvent(new Event('seen')); } save();
   });
   el.addEventListener('ended', () => { S.pos[v.id] = 0; if (!S.seen[v.id]) S.seen[v.id] = Date.now(); save(); el.dispatchEvent(new Event('seen')); });
@@ -117,7 +119,7 @@ function topicPage(id, vid, at) {
   const mark = main.querySelector('#mark');
   const paint = () => { mark.textContent = S.seen[v.id] ? 'Посмотрел ✓' : 'Отметить: посмотрел'; on2(); };
   const on2 = () => main.querySelectorAll('[data-p]').forEach((b) => { const o = b.dataset.p === v.id; b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); });
-  const put = (nv, s, auto) => { const e = document.createElement('video'); e.controls = true; e.playsInline = true; e.preload = 'metadata'; el.pause(); el.replaceWith(e); el = e; v = nv; player(e, nv, s, auto); e.addEventListener('seen', paint); paint(); };
+  const put = (nv, s, auto) => { const e = document.createElement('video'); e.controls = true; e.playsInline = true; e.preload = 'metadata'; drop(el); el.replaceWith(e); el = e; v = nv; player(e, nv, s, auto); e.addEventListener('seen', paint); paint(); };
   put(v, at, at != null);
   mark.onclick = () => { if (S.seen[v.id]) delete S.seen[v.id]; else S.seen[v.id] = Date.now(); save(); paint(); };
   on('[data-p]', 'click', (e) => put(V[e.currentTarget.dataset.p], null, false));

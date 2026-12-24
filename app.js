@@ -206,7 +206,7 @@ function mistakes(all) {
 }
 
 // ---------- пробный экзамен: на время, ответы в конце ----------
-const MOCK = { C: ['Экзамен 1', 'Короткие прямые вопросы. Начни с него.'], A: ['Экзамен 2', 'Сложнее: ситуации подлиннее.'], B: ['Экзамен 3', 'Сложнее, для закрепления.'] };
+const MOCK = { C: ['Экзамен 1', 'Короткие прямые вопросы. Начни с него.'], A: ['Экзамен 2', 'Сложнее: ситуации подлиннее.'], B: ['Экзамен 3', 'Сложнее, для закрепления.'], D: ['Экзамен 4', 'Короткие вопросы, ближе всего к чекпоинтам. Реши после первого.'] };
 function mockList() {
   show(`<h1>Пробный экзамен</h1><p class="mut gap">40 вопросов, 100 минут, ответы и объяснения только в конце. Цель: 40 из 40.</p><div class="cards">${Object.keys(MOCK).map((m) => {
     const r = S.test['m' + m], u = validRun(S.run['m' + m]); return `<div class="card"><div class="bd"><span class="t" style="font-size:20px">${MOCK[m][0]}</span><span class="mut">${MOCK[m][1]}</span><span class="tags">${r ? `<span class="tag ${r.best >= 36 ? 'ok' : 'bad'}">лучший ${r.best} из 40</span><span class="tag">последний ${r.last}</span>` : ''}</span><a class="btn main gap" href="#/mock/${m}">${u ? 'Продолжить' : r ? 'Пройти ещё раз' : 'Начать'}</a></div></div>`;
@@ -270,7 +270,7 @@ function progress(msg) {
     for (const k in o.seen) if (V[k]) S.seen[k] = S.seen[k] || num(o.seen[k]);
     for (const k in o.pos || {}) if (V[k] && !S.pos[k]) S.pos[k] = num(o.pos[k]);
     for (const k in o.wrong || {}) if (Q[k]) S.wrong[k] = S.wrong[k] ? Math.min(S.wrong[k], num(o.wrong[k])) : num(o.wrong[k]);
-    for (const k in o.test || {}) if (/^(d\d(t\d|f)|m[ABC]|cp[1-7])$/.test(k)) { const a = S.test[k], b = o.test[k] || {}; if (!a || num(b.at) > a.at) S.test[k] = { best: Math.max(a ? a.best : 0, num(b.best)), last: num(b.last), n: num(b.n), at: num(b.at) }; else a.best = Math.max(a.best, num(b.best)); }
+    for (const k in o.test || {}) if (/^(d\d(t\d|f)|m[ABCD]|cp[1-7])$/.test(k)) { const a = S.test[k], b = o.test[k] || {}; if (!a || num(b.at) > a.at) S.test[k] = { best: Math.max(a ? a.best : 0, num(b.best)), last: num(b.last), n: num(b.n), at: num(b.at) }; else a.best = Math.max(a.best, num(b.best)); }
     save(); paintNav(''); progress('Готово, прогресс добавлен.');
   };
 }

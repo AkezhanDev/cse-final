@@ -15,6 +15,8 @@ for (const d of D.days) {
   d.final.forEach((q) => { Q[q.id] = q; });
 }
 for (const m in D.mocks) D.mocks[m].forEach((q) => { Q[q.id] = q; });
+D.checks = D.checks || [];
+for (const c of D.checks) c.q.forEach((q) => { Q[q.id] = q; });
 const topicList = D.days.flatMap((d) => d.topics).filter((t) => t.ready);
 const src = (v) => (BASE[v.topic.day.n] || 'v/') + v.f;
 const poster = (v) => 'v/' + v.id + '.jpg';
@@ -71,9 +73,11 @@ function home() {
     return r.length ? `<a class="day" href="#/day/${d.n}"><span class="n">${d.n}</span><span><span class="t">${esc(d.title[0])}</span><br><span class="mut sm">Модули ${d.mod}${d.ready ? '' : ` · готово тем: ${r.length} из ${d.topics.length}`}${f ? ` · итог дня ${f.best} из 30` : ''}</span><span class="bar" style="display:block"><i style="width:${done / d.topics.length * 100}%"></i></span></span><span class="cnt">${done}/${d.topics.length}</span></a>`
       : `<div class="day off"><span class="n">${d.n}</span><span><span class="t">${esc(d.title[0])}</span><br><span class="mut sm">Модули ${d.mod} · скоро</span></span><span></span></div>`;
   }).join('') + `</div>`;
+  h += `<h2 class="gapl" id="checks">Чекпоинты</h2><p class="mut">По словам преподавателя, финал будет такой же, как чекпоинты. Проходи после дней, которые указаны в строке.</p><div class="days">` + D.checks.map(checkRow).join('') + `</div>`;
   show(h);
 }
 
+const checkRow = (c) => { const r = S.test['cp' + c.n], u = validRun(S.run['cp' + c.n]); return `<a class="day" href="#/check/${c.n}"><span class="n">${c.n}</span><span><span class="t">${esc(c.tr)}</span><br><span class="mut sm">Модули ${c.mod} · после дня ${c.day}${u ? ' · начат' : ''}</span></span><span class="cnt">${r ? `${r.best} из ${c.q.length}` : plural(c.q.length, 'вопрос', 'вопроса', 'вопросов')}</span></a>`; };
 function dayPage(n) {
   const d = D.days[n - 1]; if (!d) return home();
   const f = S.test['d' + n + 'f'];
@@ -83,6 +87,8 @@ function dayPage(n) {
     return t.ready ? `<a class="card" href="#/t/${t.id}">${body}</a>` : `<div class="card off">${body}</div>`;
   }).join('') + `</div>`;
   h += `<div class="next" style="grid-template-columns:1fr"><div><h2>Итоговый тест дня</h2><p class="mut gap">${d.ready ? '30 вопросов по всем темам. В конце список слабых тем.' + (f ? ` Лучший результат: ${f.best} из 30.` : '') : 'Откроется, когда будут готовы все темы дня.'}</p>${d.ready ? `<div class="row gap"><a class="btn main" href="#/final/${n}">${S.run['d' + n + 'f'] ? 'Продолжить тест' : 'Начать тест'}</a></div>` : ''}</div></div>`;
+  const ck = D.checks.filter((c) => c.day === n);
+  if (ck.length) h += `<h2 class="gapl">${ck.length > 1 ? 'Чекпоинты' : 'Чекпоинт'} после этого дня</h2><div class="days">${ck.map(checkRow).join('')}</div>`;
   show(h, 'День ' + n);
 }
 
@@ -141,7 +147,7 @@ function quiz(key, ids, o) {
     show(`<div class="qh"><p class="mut sm">${o.crumb}</p><div class="row">${ruBtn()}</div></div>
     <div class="prog" role="img" aria-label="Вопрос ${i + 1} из ${r.ids.length}">${r.ids.map((_, k) => `<i class="${k === i && !done ? 'cur' : r.ans[k] < 0 ? '' : right(r, k) ? 'ok' : 'bad'}"></i>`).join('')}</div>
     <p class="mut sm">Вопрос ${i + 1} из ${r.ids.length}</p><h1 class="q" lang="en">${esc(q.q)}</h1>${S.ru ? `<span class="ru">${esc(q.qr)}</span>` : ''}
-    <div class="opts">${r.perm[i].map((p, k) => `<button class="opt${done ? (p === q.a ? ' good' : k === a ? ' wrong' : '') : ''}" data-k="${k}"${done ? ' disabled' : ''}><b>${'ABCD'[k]}</b><span lang="en">${esc(q.o[p])}${S.ru ? `<span class="ru" lang="ru">${esc(q.or[p])}</span>` : ''}</span></button>`).join('')}</div>
+    <div class="opts">${r.perm[i].map((p, k) => `<button class="opt${done ? (p === q.a ? ' good' : k === a ? ' wrong' : '') : ''}" data-k="${k}"${done ? ' disabled' : ''}><b>${'ABCD'[k]}</b><span lang="en">${esc(q.o[p])}${S.ru && q.or ? `<span class="ru" lang="ru">${esc(q.or[p])}</span>` : ''}</span></button>`).join('')}</div>
     ${done ? `<div class="exp ${ok ? 'good' : 'bad'}" role="status"><h2>${ok ? 'Верно' : 'Неверно. Верный ответ: ' + 'ABCD'[r.perm[i].indexOf(q.a)]}</h2><p lang="en">${esc(q.e)}</p><p class="ru">${esc(q.er)}</p><div id="clip"></div></div>
     <div class="row gap stick">${q.see ? `<button class="btn" id="see">Пересмотреть это место</button>` : ''}<button class="btn main" id="go">${i + 1 < r.ids.length ? 'Дальше' : 'Итог'}</button></div>` : ''}`, o.title);
     main.querySelector('#ru').onclick = () => { S.ru = !S.ru; save(); draw(); };
@@ -181,6 +187,11 @@ function finalTest(n) {
   quiz('d' + n + 'f', d.final.map((q) => q.id), { store: 'd' + n + 'f', mix: true, weak: true, nav: '', title: 'Итог дня ' + n, crumb: `<a href="#/day/${n}">День ${n}</a> · Итоговый тест`,
     after: () => `<a class="btn main" href="#/day/${n}">К темам дня</a><button class="btn" data-again>Пройти ещё раз</button>` });
 }
+function checkTest(n) {
+  const c = D.checks[n - 1]; if (!c) return home(); const nx = D.checks[n];
+  quiz('cp' + n, c.q.map((q) => q.id), { store: 'cp' + n, mix: true, nav: '', title: 'Чекпоинт ' + n, crumb: `<a href="#/">Все дни</a> · Чекпоинт ${n}: ${esc(c.tr)}`,
+    after: () => `<a class="btn main" href="#/">К дням</a><button class="btn" data-again>Пройти ещё раз</button>${nx ? `<a class="btn" href="#/check/${nx.n}">Чекпоинт ${nx.n}</a>` : ''}` });
+}
 function mistakes(all) {
   const d = due(), w = allWrong();
   if (all || (d.length && all !== null)) {
@@ -191,7 +202,7 @@ function mistakes(all) {
   const byT = {}; w.forEach((id) => { const t = Q[id].tp || 'm'; byT[t] = (byT[t] || 0) + 1; });
   show(`<h1>Мои ошибки</h1><p class="mut gap">${w.length ? `Сегодня повторять нечего. Завтра и позже вернётся: ${w.length}. Вопрос уйдёт из списка, когда ответишь верно на следующий день или позже.` : 'Пока пусто. Сюда попадут вопросы, на которые ответишь неверно, и будут возвращаться, пока не ответишь правильно.'}</p>
   <div class="row gap">${w.length ? '<a class="btn main" href="#/mistakes/all">Повторить все сейчас</a>' : '<a class="btn main" href="#/">К дням</a>'}</div>
-  ${w.length ? `<h2 class="gapl">Где ошибок больше</h2><div class="days">${Object.entries(byT).sort((a, b) => b[1] - a[1]).map(([t, k]) => (T[t] ? `<a class="day" href="#/t/${t}"><span class="n">${T[t].day.n}</span><span class="t">${esc(T[t].tr)}</span><span class="cnt">${k}</span></a>` : `<div class="day"><span class="n">10</span><span class="t">Пробные экзамены</span><span class="cnt">${k}</span></div>`)).join('')}</div>` : ''}`, 'Мои ошибки');
+  ${w.length ? `<h2 class="gapl">Где ошибок больше</h2><div class="days">${Object.entries(byT).sort((a, b) => b[1] - a[1]).map(([t, k]) => (T[t] ? `<a class="day" href="#/t/${t}"><span class="n">${T[t].day.n}</span><span class="t">${esc(T[t].tr)}</span><span class="cnt">${k}</span></a>` : `<div class="day"><span class="n">10</span><span class="t">Чекпоинты и экзамены</span><span class="cnt">${k}</span></div>`)).join('')}</div>` : ''}`, 'Мои ошибки');
 }
 
 // ---------- пробный экзамен: на время, ответы в конце ----------
@@ -259,7 +270,7 @@ function progress(msg) {
     for (const k in o.seen) if (V[k]) S.seen[k] = S.seen[k] || num(o.seen[k]);
     for (const k in o.pos || {}) if (V[k] && !S.pos[k]) S.pos[k] = num(o.pos[k]);
     for (const k in o.wrong || {}) if (Q[k]) S.wrong[k] = S.wrong[k] ? Math.min(S.wrong[k], num(o.wrong[k])) : num(o.wrong[k]);
-    for (const k in o.test || {}) if (/^(d\d(t\d|f)|m[ABC])$/.test(k)) { const a = S.test[k], b = o.test[k] || {}; if (!a || num(b.at) > a.at) S.test[k] = { best: Math.max(a ? a.best : 0, num(b.best)), last: num(b.last), n: num(b.n), at: num(b.at) }; else a.best = Math.max(a.best, num(b.best)); }
+    for (const k in o.test || {}) if (/^(d\d(t\d|f)|m[ABC]|cp[1-7])$/.test(k)) { const a = S.test[k], b = o.test[k] || {}; if (!a || num(b.at) > a.at) S.test[k] = { best: Math.max(a ? a.best : 0, num(b.best)), last: num(b.last), n: num(b.n), at: num(b.at) }; else a.best = Math.max(a.best, num(b.best)); }
     save(); paintNav(''); progress('Готово, прогресс добавлен.');
   };
 }
@@ -270,7 +281,7 @@ function route() {
   const [p, a, b, c] = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/');
   paintNav(['mistakes', 'mock', 'search'].includes(p) ? p : '');
   if (p === 'day') dayPage(+a); else if (p === 't') topicPage(a, b, c != null ? +c : null); else if (p === 'test') topicTest(a); else if (p === 'final') finalTest(+a);
-  else if (p === 'mistakes') mistakes(a === 'all'); else if (p === 'mock') a ? mock(a) : mockList(); else if (p === 'search') search(a); else if (p === 'progress') progress(); else home();
+  else if (p === 'check') checkTest(+a); else if (p === 'mistakes') mistakes(a === 'all'); else if (p === 'mock') a ? mock(a) : mockList(); else if (p === 'search') search(a); else if (p === 'progress') progress(); else home();
   scrollTo(0, 0);
 }
 addEventListener('hashchange', () => { route(); main.focus({ preventScroll: true }); });

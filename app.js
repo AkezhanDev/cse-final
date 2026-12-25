@@ -73,7 +73,7 @@ function home() {
     return r.length ? `<a class="day" href="#/day/${d.n}"><span class="n">${d.n}</span><span><span class="t">${esc(d.title[0])}</span><br><span class="mut sm">Модули ${d.mod}${d.ready ? '' : ` · готово тем: ${r.length} из ${d.topics.length}`}${f ? ` · итог дня ${f.best} из 30` : ''}</span><span class="bar" style="display:block"><i style="width:${done / d.topics.length * 100}%"></i></span></span><span class="cnt">${done}/${d.topics.length}</span></a>`
       : `<div class="day off"><span class="n">${d.n}</span><span><span class="t">${esc(d.title[0])}</span><br><span class="mut sm">Модули ${d.mod} · скоро</span></span><span></span></div>`;
   }).join('') + `</div>`;
-  h += `<h2 class="gapl" id="checks">Чекпоинты</h2><p class="mut">По словам преподавателя, финал будет такой же, как чекпоинты. Проходи после дней, которые указаны в строке.</p><div class="days">` + D.checks.map(checkRow).join('') + `</div>`;
+  if (D.checks.length) h += `<h2 class="gapl" id="checks">Чекпоинты</h2><p class="mut">По словам преподавателя, финал будет такой же, как чекпоинты. Проходи после дней, которые указаны в строке.</p><div class="days">` + D.checks.map(checkRow).join('') + `</div>`;
   show(h);
 }
 
@@ -202,11 +202,11 @@ function mistakes(all) {
   const byT = {}; w.forEach((id) => { const t = Q[id].tp || 'm'; byT[t] = (byT[t] || 0) + 1; });
   show(`<h1>Мои ошибки</h1><p class="mut gap">${w.length ? `Сегодня повторять нечего. Завтра и позже вернётся: ${w.length}. Вопрос уйдёт из списка, когда ответишь верно на следующий день или позже.` : 'Пока пусто. Сюда попадут вопросы, на которые ответишь неверно, и будут возвращаться, пока не ответишь правильно.'}</p>
   <div class="row gap">${w.length ? '<a class="btn main" href="#/mistakes/all">Повторить все сейчас</a>' : '<a class="btn main" href="#/">К дням</a>'}</div>
-  ${w.length ? `<h2 class="gapl">Где ошибок больше</h2><div class="days">${Object.entries(byT).sort((a, b) => b[1] - a[1]).map(([t, k]) => (T[t] ? `<a class="day" href="#/t/${t}"><span class="n">${T[t].day.n}</span><span class="t">${esc(T[t].tr)}</span><span class="cnt">${k}</span></a>` : `<div class="day"><span class="n">10</span><span class="t">Чекпоинты и экзамены</span><span class="cnt">${k}</span></div>`)).join('')}</div>` : ''}`, 'Мои ошибки');
+  ${w.length ? `<h2 class="gapl">Где ошибок больше</h2><div class="days">${Object.entries(byT).sort((a, b) => b[1] - a[1]).map(([t, k]) => (T[t] ? `<a class="day" href="#/t/${t}"><span class="n">${T[t].day.n}</span><span class="t">${esc(T[t].tr)}</span><span class="cnt">${k}</span></a>` : `<div class="day"><span class="n">10</span><span class="t">Пробные экзамены</span><span class="cnt">${k}</span></div>`)).join('')}</div>` : ''}`, 'Мои ошибки');
 }
 
 // ---------- пробный экзамен: на время, ответы в конце ----------
-const MOCK = { C: ['Экзамен 1', 'Короткие прямые вопросы. Начни с него.'], A: ['Экзамен 2', 'Сложнее: ситуации подлиннее.'], B: ['Экзамен 3', 'Сложнее, для закрепления.'], D: ['Экзамен 4', 'Короткие вопросы, ближе всего к чекпоинтам. Реши после первого.'] };
+const MOCK = { C: ['Экзамен 1', 'Короткие прямые вопросы. Начни с него.'], A: ['Экзамен 2', 'Сложнее: ситуации подлиннее.'], B: ['Экзамен 3', 'Сложнее, для закрепления.'], D: ['Экзамен 4', 'Короткие прямые вопросы. Реши после первого.'] };
 function mockList() {
   show(`<h1>Пробный экзамен</h1><p class="mut gap">40 вопросов, 100 минут, ответы и объяснения только в конце. Цель: 40 из 40.</p><div class="cards">${Object.keys(MOCK).map((m) => {
     const r = S.test['m' + m], u = validRun(S.run['m' + m]); return `<div class="card"><div class="bd"><span class="t" style="font-size:20px">${MOCK[m][0]}</span><span class="mut">${MOCK[m][1]}</span><span class="tags">${r ? `<span class="tag ${r.best >= 36 ? 'ok' : 'bad'}">лучший ${r.best} из 40</span><span class="tag">последний ${r.last}</span>` : ''}</span><a class="btn main gap" href="#/mock/${m}">${u ? 'Продолжить' : r ? 'Пройти ещё раз' : 'Начать'}</a></div></div>`;
